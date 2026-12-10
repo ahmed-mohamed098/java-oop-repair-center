@@ -1,0 +1,86 @@
+
+import java.time.LocalDate;
+
+/**
+ *
+ * @author sayed mohamed
+ */
+public class PhoneRepair extends ServiceRequest {
+
+    private double partsCost;
+    private double laborCost;
+
+    public PhoneRepair(String customerName,
+                       String deviceModel,
+                       String problemDescription,
+                       double partsCost,
+                       double laborCost) {
+        this(0, customerName, deviceModel, problemDescription,
+                LocalDate.now(), LocalDate.now().plusDays(2),
+                partsCost, laborCost);
+    }
+
+    public PhoneRepair(int customerId,
+                       String customerName,
+                       String deviceModel,
+                       String problemDescription,
+                       LocalDate entryDate,
+                       LocalDate estimatedCompletionDate,
+                       double partsCost,
+                       double laborCost) {
+
+        super(customerId, customerName, deviceModel, problemDescription,
+                entryDate, estimatedCompletionDate);
+
+        validateCost(partsCost, "Parts cost");
+        validateCost(laborCost, "Labor cost");
+
+        this.partsCost = partsCost;
+        this.laborCost = laborCost;
+    }
+
+    private void validateCost(double cost, String fieldName) {
+        if (cost < 0) {
+            throw new IllegalArgumentException(fieldName + " cannot be negative.");
+        }
+    }
+
+    public double getPartsCost() {
+        return partsCost;
+    }
+
+    public double getLaborCost() {
+        return laborCost;
+    }
+
+    public void setPartsCost(double partsCost) {
+        validateCost(partsCost, "Parts cost");
+        this.partsCost = partsCost;
+    }
+
+    public void setLaborCost(double laborCost) {
+        validateCost(laborCost, "Labor cost");
+        this.laborCost = laborCost;
+    }
+
+    @Override
+    public double calculateCost() {
+        return partsCost + laborCost;
+    }
+
+    @Override
+    public void displayInfo() {
+        super.displayInfo();
+        System.out.println("Parts Cost: " + partsCost);
+        System.out.println("Labor Cost: " + laborCost);
+    }
+
+    @Override
+    public String toString() {
+        return "PhoneRepair{" +
+                super.toString() +
+                ", partsCost=" + partsCost +
+                ", laborCost=" + laborCost +
+                '}';
+    }
+}
