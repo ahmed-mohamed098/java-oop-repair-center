@@ -1,0 +1,221 @@
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ *
+ * @author sayed mohamed
+ */
+public class Technician {
+
+    private static int nextTechnicianId = 1;
+
+    private final int technicianId;
+    private String name;
+    private Specialization specialization;
+    private double salary;
+
+    private final ArrayList<ServiceRequest> assignedRequests;
+
+    public Technician(String name, Specialization specialization, double salary) {
+        validateRequiredText(name, "Technician name");
+        if (specialization == null) {
+            throw new IllegalArgumentException("Specialization cannot be null.");
+        }
+        validateSalary(salary);
+
+        this.technicianId = nextTechnicianId++;
+        this.name = name.trim();
+        this.specialization = specialization;
+        this.salary = salary;
+        this.assignedRequests = new ArrayList<>();
+    }
+
+    public Technician(String name, String specialization, double salary) {
+        this(name, parseSpecialization(specialization), salary);
+    }
+
+    private static Specialization parseSpecialization(String specialization) {
+        if (specialization == null || specialization.trim().isEmpty()) {
+            throw new IllegalArgumentException("Specialization cannot be null or empty.");
+        }
+        Specialization parsed = Specialization.fromString(specialization);
+        if (parsed == null) {
+            throw new IllegalArgumentException("Unknown specialization: " + specialization);
+        }
+        return parsed;
+    }
+
+    private void validateRequiredText(String value, String fieldName) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException(fieldName + " cannot be null or empty.");
+        }
+    }
+
+    private void validateSalary(double salary) {
+        if (salary < 0) {
+            throw new IllegalArgumentException("Salary cannot be negative.");
+        }
+    }
+
+    public int getTechnicianId() {
+        return technicianId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public Specialization getSpecialization() {
+        return specialization;
+    }
+
+    public double getSalary() {
+        return salary;
+    }
+
+    public void setName(String name) {
+        validateRequiredText(name, "Technician name");
+        this.name = name.trim();
+    }
+
+    public void setSpecialization(Specialization specialization) {
+        if (specialization == null) {
+            throw new IllegalArgumentException("Specialization cannot be null.");
+        }
+        this.specialization = specialization;
+    }
+
+    public void setSpecialization(String specialization) {
+        setSpecialization(parseSpecialization(specialization));
+    }
+
+    public void setSalary(double salary) {
+        validateSalary(salary);
+        this.salary = salary;
+    }
+
+    public void assignRequest(ServiceRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("ServiceRequest cannot be null.");
+        }
+        request.assignTechnician(this.technicianId);
+        if (!assignedRequests.contains(request)) {
+            assignedRequests.add(request);
+            System.out.println("Request assigned to technician successfully.");
+        }
+    }
+
+    public boolean unassignRequest(int requestId) {
+        Iterator<ServiceRequest> iterator = assignedRequests.iterator();
+        while (iterator.hasNext()) {
+            ServiceRequest request = iterator.next();
+            if (request.getId() == requestId) {
+                request.unassignTechnician();
+                iterator.remove();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public ServiceRequest completeAndReleaseRequest(int requestId, LocalDate exitDate) {
+        ServiceRequest request = findAssignedRequestById(requestId);
+        if (request == null) {
+            return null;
+        }
+        request.markAsCompleted(exitDate);
+        assignedRequests.remove(request);
+        return request;
+    }
+
+    public int removeRepairedRequests() {
+        int removedCount = 0;
+        Iterator<ServiceRequest> iterator = assignedRequests.iterator();
+        while (iterator.hasNext()) {
+            ServiceRequest request = iterator.next();
+            if (request.isRepaired()) {
+                if (request.getExitDate() == null) {
+                    request.markAsCompleted(LocalDate.now());
+                }
+                iterator.remove();
+                removedCount++;
+            }
+        }
+        return removedCount;
+    }
+
+    public ServiceRequest findAssignedRequestById(int requestId) {
+        for (ServiceRequest request : assignedRequests) {
+            if (request.getId() == requestId) {
+                return request;
+            }
+        }
+        return null;
+    }
+
+    public double getTotalAssignedRequestsCost() {
+        double total = 0.0;
+        for (ServiceRequest request : assignedRequests) {
+            total += request.calculateCost();
+        }
+        return total;
+    }
+
+    public int getAssignedRequestsCount() {
+        return assignedRequests.size();
+    }
+
+    public List<ServiceRequest> getAssignedRequests() {
+        return new ArrayList<>(assignedRequests);
+    }
+
+    public void displayTechnicianInfo() {
+        System.out.println("Technician ID: " + technicianId);
+        System.out.println("Technician Name: " + name);
+        System.out.println("Specialization: " + specialization);
+        System.out.println("Salary: " + salary);
+        System.out.println("Assigned Requests: " + assignedRequests.size());
+        System.out.println("Total Assigned Requests Cost: " + getTotalAssignedRequestsCost());
+    }
+
+    public void displayAssignedRequests() {
+        if (assignedRequests.isEmpty()) {
+            System.out.println("No assigned requests.");
+            return;
+        }
+
+        for (ServiceRequest request : assignedRequests) {
+            request.displayInfo();
+            System.out.println("------------------------");
+        }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Technician)) return false;
+        Technician that = (Technician) o;
+        return technicianId == that.technicianId;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(technicianId);
+    }
+
+    @Override
+    public String toString() {
+        return "Technician{" +
+                "technicianId=" + technicianId +
+                ", name='" + name + '\'' +
+                ", specialization=" + specialization +
+                ", salary=" + salary +
+                ", assignedRequestsCount=" + assignedRequests.size() +
+                ", totalAssignedCost=" + getTotalAssignedRequestsCost() +
+                '}';
+    }
+}
