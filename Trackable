@@ -1,0 +1,13 @@
+import java.time.LocalDate;
+
+/**
+ *
+ * @author sayed mohamed
+ */
+public interface Trackable {
+    ServiceRequest.RequestStatus getStatus();
+    LocalDate getEntryDate();
+    LocalDate getEstimatedCompletionDate();
+    LocalDate getExitDate();
+    boolean isRepaired();
+}
