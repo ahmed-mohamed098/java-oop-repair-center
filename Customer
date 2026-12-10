@@ -1,0 +1,195 @@
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ *
+ * @author sayed mohamed
+ */
+public class Customer {
+
+    private static int nextCustomerId = 1;
+
+    private final int customerId;
+    private String name;
+    private String phone;
+    private String email;
+
+    private final ArrayList<ServiceRequest> requests;
+
+    public Customer(String name, String phone, String email) {
+        validateRequiredText(name, "Customer name");
+        validateRequiredText(phone, "Phone");
+        validateEmail(email);
+
+        this.customerId = nextCustomerId++;
+        this.name = name.trim();
+        this.phone = phone.trim();
+        this.email = (email != null) ? email.trim() : "";
+        this.requests = new ArrayList<>();
+    }
+
+    private void validateRequiredText(String value, String fieldName) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException(fieldName + " cannot be null or empty.");
+        }
+    }
+
+    private void validateEmail(String email) {
+        if (email != null && !email.trim().isEmpty() && !email.contains("@")) {
+            throw new IllegalArgumentException("Invalid email format.");
+        }
+    }
+
+    public int getCustomerId() {
+        return customerId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setName(String name) {
+        validateRequiredText(name, "Customer name");
+        this.name = name.trim();
+    }
+
+    public void setPhone(String phone) {
+        validateRequiredText(phone, "Phone");
+        this.phone = phone.trim();
+    }
+
+    public void setEmail(String email) {
+        validateEmail(email);
+        this.email = (email != null) ? email.trim() : "";
+    }
+
+    public void addRequest(ServiceRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("ServiceRequest cannot be null.");
+        }
+        if (!requests.contains(request)) {
+            requests.add(request);
+            System.out.println("Request added successfully.");
+        }
+    }
+
+    public ServiceRequest findRequestById(int requestId) {
+        for (ServiceRequest request : requests) {
+            if (request.getId() == requestId) {
+                return request;
+            }
+        }
+        return null;
+    }
+
+    public boolean removeRequestById(int requestId) {
+        Iterator<ServiceRequest> iterator = requests.iterator();
+        while (iterator.hasNext()) {
+            ServiceRequest request = iterator.next();
+            if (request.getId() == requestId) {
+                iterator.remove();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public ServiceRequest checkoutRepairedRequest(int requestId, LocalDate exitDate) {
+        ServiceRequest request = findRequestById(requestId);
+        if (request == null) {
+            return null;
+        }
+        request.markAsCompleted(exitDate);
+        requests.remove(request);
+        return request;
+    }
+
+    public int removeRepairedRequests() {
+        int removedCount = 0;
+        Iterator<ServiceRequest> iterator = requests.iterator();
+        while (iterator.hasNext()) {
+            ServiceRequest request = iterator.next();
+            if (request.isRepaired()) {
+                if (request.getExitDate() == null) {
+                    request.markAsCompleted(LocalDate.now());
+                }
+                iterator.remove();
+                removedCount++;
+            }
+        }
+        return removedCount;
+    }
+
+    public double getTotalRequestsCost() {
+        double total = 0.0;
+        for (ServiceRequest request : requests) {
+            total += request.calculateCost();
+        }
+        return total;
+    }
+
+    public int getRequestCount() {
+        return requests.size();
+    }
+
+    public List<ServiceRequest> getRequests() {
+        return new ArrayList<>(requests);
+    }
+
+    public void displayCustomerInfo() {
+        System.out.println("Customer ID: " + customerId);
+        System.out.println("Customer Name: " + name);
+        System.out.println("Phone: " + phone);
+        System.out.println("Email: " + (email.isEmpty() ? "N/A" : email));
+        System.out.println("Number of Requests: " + requests.size());
+        System.out.println("Total Requests Cost: " + getTotalRequestsCost());
+    }
+
+    public void displayAllRequests() {
+        if (requests.isEmpty()) {
+            System.out.println("No repair requests found.");
+            return;
+        }
+
+        for (ServiceRequest request : requests) {
+            request.displayInfo();
+            System.out.println("------------------------");
+        }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Customer)) return false;
+        Customer customer = (Customer) o;
+        return customerId == customer.customerId;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(customerId);
+    }
+
+    @Override
+    public String toString() {
+        return "Customer{" +
+                "customerId=" + customerId +
+                ", name='" + name + '\'' +
+                ", phone='" + phone + '\'' +
+                ", email='" + email + '\'' +
+                ", requestsCount=" + requests.size() +
+                ", totalCost=" + getTotalRequestsCost() +
+                '}';
+    }
+}
