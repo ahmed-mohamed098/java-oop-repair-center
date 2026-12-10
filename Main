@@ -1,0 +1,77 @@
+import java.time.LocalDate;
+import javax.swing.SwingUtilities;
+
+/**
+ * Application entry point for Repair Center Management System.
+ *
+ * @author sayed mohamed
+ */
+public class Main {
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            RepairCenter center = new RepairCenter("TechCare Repair Center");
+            seedSampleData(center);
+            new RepairCenterGUI(center).setVisible(true);
+        });
+    }
+
+    private static void seedSampleData(RepairCenter center) {
+        // 1. Customers
+        Customer c1 = new Customer("Ahmed Mohamed", "01012345678", "ahmed@example.com");
+        Customer c2 = new Customer("Omar Hassan", "01198765432", "omar@example.com");
+        Customer c3 = new Customer("Mostafa Khaled", "01234567890", "");
+        center.addCustomer(c1);
+        center.addCustomer(c2);
+        center.addCustomer(c3);
+
+        // 2. Technicians (using Specialization enum)
+        Technician t1 = new Technician("Mahmoud Ali", Specialization.PHONE, 8500.0);
+        Technician t2 = new Technician("Youssef Adel", Specialization.LAPTOP, 11000.0);
+        Technician t3 = new Technician("Karim Samir", Specialization.TABLET, 9500.0);
+        Technician t4 = new Technician("Hossam Tarek", Specialization.GENERAL, 10000.0);
+        center.addTechnician(t1);
+        center.addTechnician(t2);
+        center.addTechnician(t3);
+        center.addTechnician(t4);
+
+        // 3. Initial Service Requests (created via RepairCenter -> ServiceRequestFactory)
+        LocalDate today = LocalDate.now();
+        ServiceRequest phoneReq = center.createPhoneRequest(
+                c1.getCustomerId(),
+                "iPhone 14",
+                "Battery replacement and charging port check",
+                today.minusDays(2),
+                today.plusDays(1),
+                1200.0,
+                300.0
+        );
+
+        ServiceRequest laptopReq = center.createLaptopRequest(
+                c1.getCustomerId(),
+                "HP EliteBook",
+                "Thermal paste & OS clean install",
+                today.minusDays(3),
+                today.plusDays(2),
+                600.0,
+                400.0,
+                500.0
+        );
+
+        ServiceRequest tabletReq = center.createTabletRequest(
+                c2.getCustomerId(),
+                "iPad Air",
+                "Cracked display assembly",
+                today.minusDays(1),
+                today.plusDays(3),
+                2500.0,
+                1800.0,
+                450.0
+        );
+
+        // 4. Assign compatible technicians
+        center.assignRequestToTechnician(phoneReq.getId(), t1.getTechnicianId());
+        center.assignRequestToTechnician(laptopReq.getId(), t2.getTechnicianId());
+        center.assignRequestToTechnician(tabletReq.getId(), t3.getTechnicianId());
+    }
+}
