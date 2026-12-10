@@ -1,0 +1,73 @@
+import java.time.LocalDate;
+
+/**
+ * Factory for creating concrete ServiceRequest instances.
+ *
+ * @author sayed mohamed
+ */
+public class ServiceRequestFactory {
+
+    public PhoneRepair createPhoneRequest(int customerId,
+                                          String customerName,
+                                          String deviceModel,
+                                          String problemDescription,
+                                          LocalDate entryDate,
+                                          LocalDate estimatedCompletionDate,
+                                          double partsCost,
+                                          double laborCost) {
+        return new PhoneRepair(
+                customerId,
+                customerName,
+                deviceModel,
+                problemDescription,
+                entryDate,
+                estimatedCompletionDate,
+                partsCost,
+                laborCost
+        );
+    }
+
+    public LaptopRepair createLaptopRequest(int customerId,
+                                           String customerName,
+                                           String deviceModel,
+                                           String problemDescription,
+                                           LocalDate entryDate,
+                                           LocalDate estimatedCompletionDate,
+                                           double partsCost,
+                                           double softwareCost,
+                                           double laborCost) {
+        return new LaptopRepair(
+                customerId,
+                customerName,
+                deviceModel,
+                problemDescription,
+                entryDate,
+                estimatedCompletionDate,
+                partsCost,
+                softwareCost,
+                laborCost
+        );
+    }
+
+    public TabletRepair createTabletRequest(int customerId,
+                                           String customerName,
+                                           String deviceModel,
+                                           String problemDescription,
+                                           LocalDate entryDate,
+                                           LocalDate estimatedCompletionDate,
+                                           double partsCost,
+                                           double screenCost,
+                                           double laborCost) {
+        return new TabletRepair(
+                customerId,
+                customerName,
+                deviceModel,
+                problemDescription,
+                entryDate,
+                estimatedCompletionDate,
+                partsCost,
+                screenCost,
+                laborCost
+        );
+    }
+}
