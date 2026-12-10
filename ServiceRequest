@@ -1,0 +1,217 @@
+import java.time.LocalDate;
+import java.util.Objects;
+
+/**
+ *
+ * @author sayed mohamed
+ */
+public abstract class ServiceRequest implements Billable, Trackable {
+
+    public enum RequestStatus {
+        PENDING,
+        IN_PROGRESS,
+        COMPLETED,
+        CANCELLED
+    }
+
+    private static int nextId = 1000;
+
+    private final int id;
+    private final int customerId;
+    private Integer technicianId;
+    private final String customerName;
+    private final String deviceModel;
+    private final String problemDescription;
+    private RequestStatus status;
+    private final LocalDate entryDate;
+    private LocalDate estimatedCompletionDate;
+    private LocalDate exitDate;
+
+    public ServiceRequest(String customerName,
+                          String deviceModel,
+                          String problemDescription) {
+        this(0, customerName, deviceModel, problemDescription, LocalDate.now(), LocalDate.now().plusDays(2));
+    }
+
+    public ServiceRequest(int customerId,
+                          String customerName,
+                          String deviceModel,
+                          String problemDescription,
+                          LocalDate entryDate,
+                          LocalDate estimatedCompletionDate) {
+
+        if (customerId < 0) {
+            throw new IllegalArgumentException("Customer ID cannot be negative.");
+        }
+        validateNonEmpty(customerName, "Customer name");
+        validateNonEmpty(deviceModel, "Device model");
+        validateNonEmpty(problemDescription, "Problem description");
+
+        LocalDate actualEntryDate = (entryDate != null) ? entryDate : LocalDate.now();
+        if (estimatedCompletionDate != null && estimatedCompletionDate.isBefore(actualEntryDate)) {
+            throw new IllegalArgumentException("Estimated completion date cannot be before entry date.");
+        }
+
+        this.id = nextId++;
+        this.customerId = customerId;
+        this.technicianId = null;
+        this.customerName = customerName.trim();
+        this.deviceModel = deviceModel.trim();
+        this.problemDescription = problemDescription.trim();
+        this.status = RequestStatus.PENDING;
+        this.entryDate = actualEntryDate;
+        this.estimatedCompletionDate = estimatedCompletionDate;
+        this.exitDate = null;
+    }
+
+    private void validateNonEmpty(String value, String fieldName) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException(fieldName + " cannot be null or empty.");
+        }
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public int getCustomerId() {
+        return customerId;
+    }
+
+    public Integer getTechnicianId() {
+        return technicianId;
+    }
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public String getDeviceModel() {
+        return deviceModel;
+    }
+
+    public String getProblemDescription() {
+        return problemDescription;
+    }
+
+    @Override
+    public RequestStatus getStatus() {
+        return status;
+    }
+
+    @Override
+    public LocalDate getEntryDate() {
+        return entryDate;
+    }
+
+    @Override
+    public LocalDate getEstimatedCompletionDate() {
+        return estimatedCompletionDate;
+    }
+
+    @Override
+    public LocalDate getExitDate() {
+        return exitDate;
+    }
+
+    @Override
+    public boolean isRepaired() {
+        return status == RequestStatus.COMPLETED;
+    }
+
+    public void assignTechnician(int technicianId) {
+        if (technicianId <= 0) {
+            throw new IllegalArgumentException("Technician ID must be positive.");
+        }
+        this.technicianId = technicianId;
+        if (this.status == RequestStatus.PENDING) {
+            this.status = RequestStatus.IN_PROGRESS;
+        }
+    }
+
+    public void unassignTechnician() {
+        this.technicianId = null;
+        if (this.status == RequestStatus.IN_PROGRESS) {
+            this.status = RequestStatus.PENDING;
+        }
+    }
+
+    public void setEstimatedCompletionDate(LocalDate estimatedCompletionDate) {
+        if (estimatedCompletionDate != null && estimatedCompletionDate.isBefore(this.entryDate)) {
+            throw new IllegalArgumentException("Estimated completion date cannot be before entry date.");
+        }
+        this.estimatedCompletionDate = estimatedCompletionDate;
+    }
+
+    public void setStatus(RequestStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Status cannot be null.");
+        }
+        if (status == RequestStatus.COMPLETED) {
+            if (this.exitDate == null) {
+                this.exitDate = LocalDate.now();
+                if (this.exitDate.isBefore(this.entryDate)) {
+                    this.exitDate = this.entryDate;
+                }
+            }
+        } else {
+            this.exitDate = null;
+        }
+        this.status = status;
+    }
+
+    public void markAsCompleted(LocalDate exitDate) {
+        LocalDate actualExit = (exitDate != null) ? exitDate : LocalDate.now();
+        if (actualExit.isBefore(this.entryDate)) {
+            throw new IllegalArgumentException("Exit date cannot be before entry date.");
+        }
+        this.exitDate = actualExit;
+        this.status = RequestStatus.COMPLETED;
+    }
+
+    @Override
+    public abstract double calculateCost();
+
+    public void displayInfo() {
+        System.out.println("Request ID: " + id);
+        System.out.println("Customer ID: " + customerId);
+        System.out.println("Customer: " + customerName);
+        System.out.println("Technician ID: " + (technicianId != null ? technicianId : "Unassigned"));
+        System.out.println("Device: " + deviceModel);
+        System.out.println("Problem: " + problemDescription);
+        System.out.println("Status: " + status);
+        System.out.println("Entry Date: " + entryDate);
+        System.out.println("Estimated Completion: " + estimatedCompletionDate);
+        System.out.println("Exit Date: " + (exitDate != null ? exitDate : "Not exited yet"));
+        System.out.println("Repair Cost: " + calculateCost());
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof ServiceRequest)) return false;
+        ServiceRequest that = (ServiceRequest) o;
+        return id == that.id;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    @Override
+    public String toString() {
+        return "ServiceRequest{" +
+                "id=" + id +
+                ", customerId=" + customerId +
+                ", technicianId=" + technicianId +
+                ", customerName='" + customerName + '\'' +
+                ", deviceModel='" + deviceModel + '\'' +
+                ", status=" + status +
+                ", entryDate=" + entryDate +
+                ", estimatedCompletionDate=" + estimatedCompletionDate +
+                ", exitDate=" + exitDate +
+                ", cost=" + calculateCost() +
+                '}';
+    }
+}
