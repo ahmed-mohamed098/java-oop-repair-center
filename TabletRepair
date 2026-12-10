@@ -1,0 +1,95 @@
+public class TabletRepair extends ServiceRequest {
+
+    private double partsCost;
+    private double screenCost;
+    private double laborCost;
+
+    public TabletRepair(String customerName,
+                        String deviceModel,
+                        String problemDescription,
+                        double partsCost,
+                        double screenCost,
+                        double laborCost) {
+        this(0, customerName, deviceModel, problemDescription,
+                LocalDate.now(), LocalDate.now().plusDays(2),
+                partsCost, screenCost, laborCost);
+    }
+
+    public TabletRepair(int customerId,
+                        String customerName,
+                        String deviceModel,
+                        String problemDescription,
+                        LocalDate entryDate,
+                        LocalDate estimatedCompletionDate,
+                        double partsCost,
+                        double screenCost,
+                        double laborCost) {
+
+        super(customerId, customerName, deviceModel, problemDescription,
+                entryDate, estimatedCompletionDate);
+
+        validateCost(partsCost, "Parts cost");
+        validateCost(screenCost, "Screen cost");
+        validateCost(laborCost, "Labor cost");
+
+        this.partsCost = partsCost;
+        this.screenCost = screenCost;
+        this.laborCost = laborCost;
+    }
+
+    private void validateCost(double cost, String fieldName) {
+        if (cost < 0) {
+            throw new IllegalArgumentException(fieldName + " cannot be negative.");
+        }
+    }
+
+    public double getPartsCost() {
+        return partsCost;
+    }
+
+    public double getScreenCost() {
+        return screenCost;
+    }
+
+    public double getLaborCost() {
+        return laborCost;
+    }
+
+    public void setPartsCost(double partsCost) {
+        validateCost(partsCost, "Parts cost");
+        this.partsCost = partsCost;
+    }
+
+    public void setScreenCost(double screenCost) {
+        validateCost(screenCost, "Screen cost");
+        this.screenCost = screenCost;
+    }
+
+    public void setLaborCost(double laborCost) {
+        validateCost(laborCost, "Labor cost");
+        this.laborCost = laborCost;
+    }
+
+    @Override
+    public double calculateCost() {
+        return partsCost + screenCost + laborCost;
+    }
+
+    @Override
+    public void displayInfo() {
+        super.displayInfo();
+        System.out.println("Parts Cost: " + partsCost);
+        System.out.println("Screen Cost: " + screenCost);
+        System.out.println("Labor Cost: " + laborCost);
+    }
+
+    @Override
+    public String toString() {
+        return "TabletRepair{" +
+                super.toString() +
+                ", partsCost=" + partsCost +
+                ", screenCost=" + screenCost +
+                ", laborCost=" + laborCost +
+                '}';
+    }
+}
