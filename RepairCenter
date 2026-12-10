@@ -1,0 +1,334 @@
+package ProjectOOP;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+/**
+ *
+ * @author sayed mohamed
+ */
+public class RepairCenter {
+
+    private final String centerName;
+    private final ServiceRequestFactory requestFactory;
+    private final ArrayList<Customer> customers;
+    private final ArrayList<Technician> technicians;
+    private final ArrayList<ServiceRequest> activeRequests;
+    private final ArrayList<ServiceRequest> completedArchive;
+
+    public RepairCenter(String centerName) {
+        this(centerName, new ServiceRequestFactory());
+    }
+
+    public RepairCenter(String centerName, ServiceRequestFactory requestFactory) {
+        if (centerName == null || centerName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Center name cannot be null or empty.");
+        }
+        if (requestFactory == null) {
+            throw new IllegalArgumentException("ServiceRequestFactory cannot be null.");
+        }
+        this.centerName = centerName.trim();
+        this.requestFactory = requestFactory;
+        this.customers = new ArrayList<>();
+        this.technicians = new ArrayList<>();
+        this.activeRequests = new ArrayList<>();
+        this.completedArchive = new ArrayList<>();
+    }
+
+    public String getCenterName() {
+        return centerName;
+    }
+
+    public void addCustomer(Customer customer) {
+        if (customer == null) {
+            throw new IllegalArgumentException("Customer cannot be null.");
+        }
+        if (!customers.contains(customer)) {
+            customers.add(customer);
+        }
+    }
+
+    public void addTechnician(Technician technician) {
+        if (technician == null) {
+            throw new IllegalArgumentException("Technician cannot be null.");
+        }
+        if (!technicians.contains(technician)) {
+            technicians.add(technician);
+        }
+    }
+
+    public Customer findCustomerById(int customerId) {
+        for (Customer customer : customers) {
+            if (customer.getCustomerId() == customerId) {
+                return customer;
+            }
+        }
+        return null;
+    }
+
+    public Technician findTechnicianById(int technicianId) {
+        for (Technician technician : technicians) {
+            if (technician.getTechnicianId() == technicianId) {
+                return technician;
+            }
+        }
+        return null;
+    }
+
+    public ServiceRequest findActiveRequestById(int requestId) {
+        for (ServiceRequest request : activeRequests) {
+            if (request.getId() == requestId) {
+                return request;
+            }
+        }
+        return null;
+    }
+
+    public ServiceRequest createPhoneRequest(int customerId,
+                                            String deviceModel,
+                                            String problemDescription,
+                                            LocalDate entryDate,
+                                            LocalDate estimatedCompletionDate,
+                                            double partsCost,
+                                            double laborCost) {
+        Customer customer = requireCustomer(customerId);
+        PhoneRepair request = requestFactory.createPhoneRequest(
+                customer.getCustomerId(),
+                customer.getName(),
+                deviceModel,
+                problemDescription,
+                entryDate,
+                estimatedCompletionDate,
+                partsCost,
+                laborCost
+        );
+        registerRequest(customer, request);
+        return request;
+    }
+
+    public ServiceRequest createLaptopRequest(int customerId,
+                                             String deviceModel,
+                                             String problemDescription,
+                                             LocalDate entryDate,
+                                             LocalDate estimatedCompletionDate,
+                                             double partsCost,
+                                             double softwareCost,
+                                             double laborCost) {
+        Customer customer = requireCustomer(customerId);
+        LaptopRepair request = requestFactory.createLaptopRequest(
+                customer.getCustomerId(),
+                customer.getName(),
+                deviceModel,
+                problemDescription,
+                entryDate,
+                estimatedCompletionDate,
+                partsCost,
+                softwareCost,
+                laborCost
+        );
+        registerRequest(customer, request);
+        return request;
+    }
+
+    public ServiceRequest createTabletRequest(int customerId,
+                                             String deviceModel,
+                                             String problemDescription,
+                                             LocalDate entryDate,
+                                             LocalDate estimatedCompletionDate,
+                                             double partsCost,
+                                             double screenCost,
+                                             double laborCost) {
+        Customer customer = requireCustomer(customerId);
+        TabletRepair request = requestFactory.createTabletRequest(
+                customer.getCustomerId(),
+                customer.getName(),
+                deviceModel,
+                problemDescription,
+                entryDate,
+                estimatedCompletionDate,
+                partsCost,
+                screenCost,
+                laborCost
+        );
+        registerRequest(customer, request);
+        return request;
+    }
+
+    private Customer requireCustomer(int customerId) {
+        Customer customer = findCustomerById(customerId);
+        if (customer == null) {
+            throw new IllegalArgumentException("Customer with ID " + customerId + " not found.");
+        }
+        return customer;
+    }
+
+    private void registerRequest(Customer customer, ServiceRequest request) {
+        customer.addRequest(request);
+        if (!activeRequests.contains(request)) {
+            activeRequests.add(request);
+        }
+    }
+
+    private boolean isSpecializationCompatible(Specialization spec, ServiceRequest request) {
+        if (spec == Specialization.GENERAL) {
+            return true;
+        }
+        if (request instanceof PhoneRepair) {
+            return spec == Specialization.PHONE;
+        }
+        if (request instanceof LaptopRepair) {
+            return spec == Specialization.LAPTOP;
+        }
+        if (request instanceof TabletRepair) {
+            return spec == Specialization.TABLET;
+        }
+        return false;
+    }
+
+    public void assignRequestToTechnician(int requestId, int technicianId) {
+        ServiceRequest request = findActiveRequestById(requestId);
+        if (request == null) {
+            throw new IllegalArgumentException("Active request with ID " + requestId + " not found.");
+        }
+
+        Technician technician = findTechnicianById(technicianId);
+        if (technician == null) {
+            throw new IllegalArgumentException("Technician with ID " + technicianId + " not found.");
+        }
+
+        if (!isSpecializationCompatible(technician.getSpecialization(), request)) {
+            throw new IllegalArgumentException(
+                    "Technician specialization (" + technician.getSpecialization()
+                            + ") does not match request type (" + request.getClass().getSimpleName() + ")."
+            );
+        }
+
+        technician.assignRequest(request);
+    }
+
+    private void finalizeAndArchiveRequest(ServiceRequest request, LocalDate exitDate) {
+        if (request.getExitDate() == null || request.getStatus() != ServiceRequest.RequestStatus.COMPLETED) {
+            request.markAsCompleted(exitDate != null ? exitDate : LocalDate.now());
+        }
+
+        Customer customer = findCustomerById(request.getCustomerId());
+        if (customer != null) {
+            customer.removeRequestById(request.getId());
+        }
+
+        if (request.getTechnicianId() != null) {
+            Technician technician = findTechnicianById(request.getTechnicianId());
+            if (technician != null) {
+                technician.completeAndReleaseRequest(request.getId(), request.getExitDate());
+            }
+        }
+
+        if (!completedArchive.contains(request)) {
+            completedArchive.add(request);
+        }
+    }
+
+    public ServiceRequest completeAndDeleteRepairedRequest(int requestId, LocalDate exitDate) {
+        ServiceRequest request = findActiveRequestById(requestId);
+        if (request == null) {
+            return null;
+        }
+
+        activeRequests.remove(request);
+        finalizeAndArchiveRequest(request, exitDate);
+        return request;
+    }
+
+    public int purgeAllRepairedRequests(LocalDate exitDate) {
+        int purgedCount = 0;
+        Iterator<ServiceRequest> iterator = activeRequests.iterator();
+        while (iterator.hasNext()) {
+            ServiceRequest request = iterator.next();
+            if (request.isRepaired()) {
+                iterator.remove();
+                finalizeAndArchiveRequest(request, exitDate);
+                purgedCount++;
+            }
+        }
+        return purgedCount;
+    }
+
+    public double getTotalActiveCost() {
+        double total = 0.0;
+        for (ServiceRequest request : activeRequests) {
+            total += request.calculateCost();
+        }
+        return total;
+    }
+
+    public double getTotalCompletedRevenue() {
+        double total = 0.0;
+        for (ServiceRequest request : completedArchive) {
+            total += request.calculateCost();
+        }
+        return total;
+    }
+
+    public List<Customer> getCustomers() {
+        return new ArrayList<>(customers);
+    }
+
+    public List<Technician> getTechnicians() {
+        return new ArrayList<>(technicians);
+    }
+
+    public List<ServiceRequest> getActiveRequests() {
+        return new ArrayList<>(activeRequests);
+    }
+
+    public List<ServiceRequest> getCompletedArchive() {
+        return new ArrayList<>(completedArchive);
+    }
+
+    public void displayCenterSummary() {
+        System.out.println("=== Repair Center: " + centerName + " ===");
+        System.out.println("Customers Count: " + customers.size());
+        System.out.println("Technicians Count: " + technicians.size());
+        System.out.println("Active Requests Count: " + activeRequests.size());
+        System.out.println("Completed & Archived Count: " + completedArchive.size());
+        System.out.println("Active Requests Total Cost: " + getTotalActiveCost());
+        System.out.println("Completed Revenue: " + getTotalCompletedRevenue());
+    }
+
+    public void displayActiveRequests() {
+        if (activeRequests.isEmpty()) {
+            System.out.println("No active repair requests.");
+            return;
+        }
+        for (ServiceRequest request : activeRequests) {
+            request.displayInfo();
+            System.out.println("------------------------");
+        }
+    }
+
+    public void displayCompletedArchive() {
+        if (completedArchive.isEmpty()) {
+            System.out.println("No completed & archived requests.");
+            return;
+        }
+        for (ServiceRequest request : completedArchive) {
+            request.displayInfo();
+            System.out.println("------------------------");
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "RepairCenter{" +
+                "centerName='" + centerName + '\'' +
+                ", customersCount=" + customers.size() +
+                ", techniciansCount=" + technicians.size() +
+                ", activeRequestsCount=" + activeRequests.size() +
+                ", completedArchiveCount=" + completedArchive.size() +
+                ", activeCost=" + getTotalActiveCost() +
+                ", completedRevenue=" + getTotalCompletedRevenue() +
+                '}';
+    }
+}
