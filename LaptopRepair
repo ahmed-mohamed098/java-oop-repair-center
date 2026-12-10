@@ -1,0 +1,101 @@
+import java.time.LocalDate;
+
+/**
+ *
+ * @author sayed mohamed
+ */
+public class LaptopRepair extends ServiceRequest {
+
+    private double partsCost;
+    private double softwareCost;
+    private double laborCost;
+
+    public LaptopRepair(String customerName,
+                        String deviceModel,
+                        String problemDescription,
+                        double partsCost,
+                        double softwareCost,
+                        double laborCost) {
+        this(0, customerName, deviceModel, problemDescription,
+                LocalDate.now(), LocalDate.now().plusDays(3),
+                partsCost, softwareCost, laborCost);
+    }
+
+    public LaptopRepair(int customerId,
+                        String customerName,
+                        String deviceModel,
+                        String problemDescription,
+                        LocalDate entryDate,
+                        LocalDate estimatedCompletionDate,
+                        double partsCost,
+                        double softwareCost,
+                        double laborCost) {
+
+        super(customerId, customerName, deviceModel, problemDescription,
+                entryDate, estimatedCompletionDate);
+
+        validateCost(partsCost, "Parts cost");
+        validateCost(softwareCost, "Software cost");
+        validateCost(laborCost, "Labor cost");
+
+        this.partsCost = partsCost;
+        this.softwareCost = softwareCost;
+        this.laborCost = laborCost;
+    }
+
+    private void validateCost(double cost, String fieldName) {
+        if (cost < 0) {
+            throw new IllegalArgumentException(fieldName + " cannot be negative.");
+        }
+    }
+
+    public double getPartsCost() {
+        return partsCost;
+    }
+
+    public double getSoftwareCost() {
+        return softwareCost;
+    }
+
+    public double getLaborCost() {
+        return laborCost;
+    }
+
+    public void setPartsCost(double partsCost) {
+        validateCost(partsCost, "Parts cost");
+        this.partsCost = partsCost;
+    }
+
+    public void setSoftwareCost(double softwareCost) {
+        validateCost(softwareCost, "Software cost");
+        this.softwareCost = softwareCost;
+    }
+
+    public void setLaborCost(double laborCost) {
+        validateCost(laborCost, "Labor cost");
+        this.laborCost = laborCost;
+    }
+
+    @Override
+    public double calculateCost() {
+        return partsCost + softwareCost + laborCost;
+    }
+
+    @Override
+    public void displayInfo() {
+        super.displayInfo();
+        System.out.println("Parts Cost: " + partsCost);
+        System.out.println("Software Cost: " + softwareCost);
+        System.out.println("Labor Cost: " + laborCost);
+    }
+
+    @Override
+    public String toString() {
+        return "LaptopRepair{" +
+                super.toString() +
+                ", partsCost=" + partsCost +
+                ", softwareCost=" + softwareCost +
+                ", laborCost=" + laborCost +
+                '}';
+    }
+}
