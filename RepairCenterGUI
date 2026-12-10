@@ -1,0 +1,654 @@
+
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableModel;
+
+/**
+ * GUI for Repair Center Management System.
+ *
+ * @author sayed mohamed
+ */
+public class RepairCenterGUI extends JFrame {
+
+    private final RepairCenter center;
+
+    // Customers Tab
+    private JTextField custNameField;
+    private JTextField custPhoneField;
+    private JTextField custEmailField;
+    private DefaultTableModel customersModel;
+    private JTable customersTable;
+
+    // Technicians Tab
+    private JTextField techNameField;
+    private JComboBox<Specialization> techSpecCombo;
+    private JTextField techSalaryField;
+    private DefaultTableModel techniciansModel;
+    private JTable techniciansTable;
+
+    // Requests Tab
+    private JComboBox<CustomerItem> reqCustomerCombo;
+    private JComboBox<String> reqTypeCombo;
+    private JTextField reqDeviceField;
+    private JTextField reqProblemField;
+    private JTextField reqEntryDateField;
+    private JTextField reqEstDateField;
+    private JTextField reqPartsCostField;
+    private JTextField reqExtraCostField; // Software cost for Laptop / Screen cost for Tablet
+    private JLabel reqExtraCostLabel;
+    private JTextField reqLaborCostField;
+
+    private JComboBox<RequestItem> assignRequestCombo;
+    private JComboBox<TechnicianItem> assignTechCombo;
+    private JComboBox<RequestItem> completeRequestCombo;
+    private JTextField completeExitDateField;
+
+    private DefaultTableModel activeRequestsModel;
+    private JTable activeRequestsTable;
+
+    // Summary & Archive Tab
+    private JLabel summaryCenterLabel;
+    private JLabel summaryCustomersLabel;
+    private JLabel summaryTechsLabel;
+    private JLabel summaryActiveCountLabel;
+    private JLabel summaryArchiveCountLabel;
+    private JLabel summaryActiveCostLabel;
+    private JLabel summaryRevenueLabel;
+    private DefaultTableModel archiveModel;
+    private JTable archiveTable;
+
+    public RepairCenterGUI(RepairCenter center) {
+        if (center == null) {
+            throw new IllegalArgumentException("RepairCenter cannot be null.");
+        }
+        this.center = center;
+        initUI();
+        refreshAll();
+    }
+
+    private void initUI() {
+        setTitle(center.getCenterName() + " - Management System");
+        setSize(1050, 680);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.addTab("Customers", buildCustomersPanel());
+        tabs.addTab("Technicians", buildTechniciansPanel());
+        tabs.addTab("Service Requests", buildRequestsPanel());
+        tabs.addTab("Summary & Archive", buildSummaryPanel());
+
+        add(tabs, BorderLayout.CENTER);
+    }
+
+    private JPanel buildCustomersPanel() {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JPanel formPanel = new JPanel(new GridLayout(2, 4, 8, 8));
+        formPanel.setBorder(BorderFactory.createTitledBorder("Add New Customer"));
+
+        custNameField = new JTextField();
+        custPhoneField = new JTextField();
+        custEmailField = new JTextField();
+        JButton addCustomerBtn = new JButton("Add Customer");
+
+        formPanel.add(new JLabel("Name:"));
+        formPanel.add(new JLabel("Phone:"));
+        formPanel.add(new JLabel("Email (optional):"));
+        formPanel.add(new JLabel(""));
+
+        formPanel.add(custNameField);
+        formPanel.add(custPhoneField);
+        formPanel.add(custEmailField);
+        formPanel.add(addCustomerBtn);
+
+        customersModel = new DefaultTableModel(
+                new Object[]{"ID", "Name", "Phone", "Email", "Active Requests", "Active Cost"}, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        customersTable = new JTable(customersModel);
+
+        addCustomerBtn.addActionListener(e -> handleAddCustomer());
+
+        panel.add(formPanel, BorderLayout.NORTH);
+        panel.add(new JScrollPane(customersTable), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel buildTechniciansPanel() {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JPanel formPanel = new JPanel(new GridLayout(2, 4, 8, 8));
+        formPanel.setBorder(BorderFactory.createTitledBorder("Add New Technician"));
+
+        techNameField = new JTextField();
+        techSpecCombo = new JComboBox<>(Specialization.values());
+        techSalaryField = new JTextField();
+        JButton addTechBtn = new JButton("Add Technician");
+
+        formPanel.add(new JLabel("Name:"));
+        formPanel.add(new JLabel("Specialization:"));
+        formPanel.add(new JLabel("Salary:"));
+        formPanel.add(new JLabel(""));
+
+        formPanel.add(techNameField);
+        formPanel.add(techSpecCombo);
+        formPanel.add(techSalaryField);
+        formPanel.add(addTechBtn);
+
+        techniciansModel = new DefaultTableModel(
+                new Object[]{"ID", "Name", "Specialization", "Salary", "Assigned Requests", "Assigned Cost"}, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        techniciansTable = new JTable(techniciansModel);
+
+        addTechBtn.addActionListener(e -> handleAddTechnician());
+
+        panel.add(formPanel, BorderLayout.NORTH);
+        panel.add(new JScrollPane(techniciansTable), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel buildRequestsPanel() {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JPanel topContainer = new JPanel(new BorderLayout(8, 8));
+
+        // Create Request Form
+        JPanel createForm = new JPanel(new GridLayout(4, 5, 6, 6));
+        createForm.setBorder(BorderFactory.createTitledBorder("Create Service Request"));
+
+        reqCustomerCombo = new JComboBox<>();
+        reqTypeCombo = new JComboBox<>(new String[]{"PHONE", "LAPTOP", "TABLET"});
+        reqDeviceField = new JTextField();
+        reqProblemField = new JTextField();
+        reqEntryDateField = new JTextField(LocalDate.now().toString());
+
+        reqEstDateField = new JTextField(LocalDate.now().plusDays(2).toString());
+        reqPartsCostField = new JTextField("0");
+        reqExtraCostLabel = new JLabel("Extra Cost (N/A for Phone):");
+        reqExtraCostField = new JTextField("0");
+        reqLaborCostField = new JTextField("0");
+
+        JButton createReqBtn = new JButton("Create Request");
+
+        createForm.add(new JLabel("Customer:"));
+        createForm.add(new JLabel("Device Type:"));
+        createForm.add(new JLabel("Device Model:"));
+        createForm.add(new JLabel("Problem:"));
+        createForm.add(new JLabel("Entry Date (YYYY-MM-DD):"));
+
+        createForm.add(reqCustomerCombo);
+        createForm.add(reqTypeCombo);
+        createForm.add(reqDeviceField);
+        createForm.add(reqProblemField);
+        createForm.add(reqEntryDateField);
+
+        createForm.add(new JLabel("Est. Date (YYYY-MM-DD):"));
+        createForm.add(new JLabel("Parts Cost:"));
+        createForm.add(reqExtraCostLabel);
+        createForm.add(new JLabel("Labor Cost:"));
+        createForm.add(new JLabel(""));
+
+        createForm.add(reqEstDateField);
+        createForm.add(reqPartsCostField);
+        createForm.add(reqExtraCostField);
+        createForm.add(reqLaborCostField);
+        createForm.add(createReqBtn);
+
+        // Assign & Complete Actions Panel
+        JPanel actionsPanel = new JPanel(new GridLayout(2, 1, 6, 6));
+
+        JPanel assignRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        assignRow.setBorder(BorderFactory.createTitledBorder("Assign Technician"));
+        assignRequestCombo = new JComboBox<>();
+        assignTechCombo = new JComboBox<>();
+        JButton assignBtn = new JButton("Assign");
+        assignRow.add(new JLabel("Active Request:"));
+        assignRow.add(assignRequestCombo);
+        assignRow.add(new JLabel("Technician:"));
+        assignRow.add(assignTechCombo);
+        assignRow.add(assignBtn);
+
+        JPanel completeRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        completeRow.setBorder(BorderFactory.createTitledBorder("Complete & Archive Request"));
+        completeRequestCombo = new JComboBox<>();
+        completeExitDateField = new JTextField(LocalDate.now().toString(), 10);
+        JButton completeBtn = new JButton("Complete & Archive");
+        completeRow.add(new JLabel("Active Request:"));
+        completeRow.add(completeRequestCombo);
+        completeRow.add(new JLabel("Exit Date (YYYY-MM-DD):"));
+        completeRow.add(completeExitDateField);
+        completeRow.add(completeBtn);
+
+        actionsPanel.add(assignRow);
+        actionsPanel.add(completeRow);
+
+        topContainer.add(createForm, BorderLayout.NORTH);
+        topContainer.add(actionsPanel, BorderLayout.CENTER);
+
+        activeRequestsModel = new DefaultTableModel(
+                new Object[]{"Req ID", "Customer", "Tech ID", "Type", "Device", "Status", "Entry", "Est. Exit", "Cost"}, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        activeRequestsTable = new JTable(activeRequestsModel);
+
+        reqTypeCombo.addActionListener(e -> updateExtraCostFieldState());
+        createReqBtn.addActionListener(e -> handleCreateRequest());
+        assignBtn.addActionListener(e -> handleAssignRequest());
+        completeBtn.addActionListener(e -> handleCompleteRequest());
+
+        updateExtraCostFieldState();
+
+        panel.add(topContainer, BorderLayout.NORTH);
+        panel.add(new JScrollPane(activeRequestsTable), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel buildSummaryPanel() {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JPanel statsGrid = new JPanel(new GridLayout(2, 4, 10, 10));
+        statsGrid.setBorder(BorderFactory.createTitledBorder("Center Summary"));
+
+        summaryCenterLabel = createStatLabel("Center: -");
+        summaryCustomersLabel = createStatLabel("Customers: 0");
+        summaryTechsLabel = createStatLabel("Technicians: 0");
+        summaryActiveCountLabel = createStatLabel("Active Requests: 0");
+        summaryArchiveCountLabel = createStatLabel("Archived Requests: 0");
+        summaryActiveCostLabel = createStatLabel("Active Cost: 0.0");
+        summaryRevenueLabel = createStatLabel("Completed Revenue: 0.0");
+
+        JButton refreshBtn = new JButton("Refresh Data");
+        refreshBtn.addActionListener(e -> refreshAll());
+
+        statsGrid.add(summaryCenterLabel);
+        statsGrid.add(summaryCustomersLabel);
+        statsGrid.add(summaryTechsLabel);
+        statsGrid.add(summaryActiveCountLabel);
+        statsGrid.add(summaryArchiveCountLabel);
+        statsGrid.add(summaryActiveCostLabel);
+        statsGrid.add(summaryRevenueLabel);
+        statsGrid.add(refreshBtn);
+
+        archiveModel = new DefaultTableModel(
+                new Object[]{"Req ID", "Customer", "Tech ID", "Type", "Device", "Entry", "Exit Date", "Final Cost"}, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        archiveTable = new JTable(archiveModel);
+
+        JPanel archiveSection = new JPanel(new BorderLayout());
+        archiveSection.setBorder(BorderFactory.createTitledBorder("Completed & Archived Requests"));
+        archiveSection.add(new JScrollPane(archiveTable), BorderLayout.CENTER);
+
+        panel.add(statsGrid, BorderLayout.NORTH);
+        panel.add(archiveSection, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JLabel createStatLabel(String text) {
+        JLabel label = new JLabel(text, SwingConstants.LEFT);
+        label.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+        return label;
+    }
+
+    private void updateExtraCostFieldState() {
+        String selectedType = (String) reqTypeCombo.getSelectedItem();
+        if ("LAPTOP".equals(selectedType)) {
+            reqExtraCostLabel.setText("Software Cost:");
+            reqExtraCostField.setEnabled(true);
+        } else if ("TABLET".equals(selectedType)) {
+            reqExtraCostLabel.setText("Screen Cost:");
+            reqExtraCostField.setEnabled(true);
+        } else {
+            reqExtraCostLabel.setText("Extra Cost (N/A for Phone):");
+            reqExtraCostField.setText("0");
+            reqExtraCostField.setEnabled(false);
+        }
+    }
+
+    private void handleAddCustomer() {
+        try {
+            Customer customer = new Customer(
+                    custNameField.getText(),
+                    custPhoneField.getText(),
+                    custEmailField.getText()
+            );
+            center.addCustomer(customer);
+            custNameField.setText("");
+            custPhoneField.setText("");
+            custEmailField.setText("");
+            refreshAll();
+            showInfo("Customer added with ID: " + customer.getCustomerId());
+        } catch (Exception ex) {
+            showError(ex.getMessage());
+        }
+    }
+
+    private void handleAddTechnician() {
+        try {
+            double salary = parseDouble(techSalaryField.getText(), "Salary");
+            Specialization spec = (Specialization) techSpecCombo.getSelectedItem();
+            Technician tech = new Technician(techNameField.getText(), spec, salary);
+            center.addTechnician(tech);
+            techNameField.setText("");
+            techSalaryField.setText("");
+            refreshAll();
+            showInfo("Technician added with ID: " + tech.getTechnicianId());
+        } catch (Exception ex) {
+            showError(ex.getMessage());
+        }
+    }
+
+    private void handleCreateRequest() {
+        try {
+            CustomerItem selectedCustomer = (CustomerItem) reqCustomerCombo.getSelectedItem();
+            if (selectedCustomer == null) {
+                throw new IllegalArgumentException("Please add and select a customer first.");
+            }
+
+            String type = (String) reqTypeCombo.getSelectedItem();
+            LocalDate entryDate = parseDate(reqEntryDateField.getText(), "Entry date");
+            LocalDate estDate = parseDate(reqEstDateField.getText(), "Estimated completion date");
+            double partsCost = parseDouble(reqPartsCostField.getText(), "Parts cost");
+            double laborCost = parseDouble(reqLaborCostField.getText(), "Labor cost");
+
+            ServiceRequest created;
+            if ("PHONE".equals(type)) {
+                created = center.createPhoneRequest(
+                        selectedCustomer.customer.getCustomerId(),
+                        reqDeviceField.getText(),
+                        reqProblemField.getText(),
+                        entryDate,
+                        estDate,
+                        partsCost,
+                        laborCost
+                );
+            } else if ("LAPTOP".equals(type)) {
+                double softwareCost = parseDouble(reqExtraCostField.getText(), "Software cost");
+                created = center.createLaptopRequest(
+                        selectedCustomer.customer.getCustomerId(),
+                        reqDeviceField.getText(),
+                        reqProblemField.getText(),
+                        entryDate,
+                        estDate,
+                        partsCost,
+                        softwareCost,
+                        laborCost
+                );
+            } else {
+                double screenCost = parseDouble(reqExtraCostField.getText(), "Screen cost");
+                created = center.createTabletRequest(
+                        selectedCustomer.customer.getCustomerId(),
+                        reqDeviceField.getText(),
+                        reqProblemField.getText(),
+                        entryDate,
+                        estDate,
+                        partsCost,
+                        screenCost,
+                        laborCost
+                );
+            }
+
+            reqDeviceField.setText("");
+            reqProblemField.setText("");
+            reqPartsCostField.setText("0");
+            reqExtraCostField.setText("0");
+            reqLaborCostField.setText("0");
+
+            refreshAll();
+            showInfo("Service request created with ID: " + created.getId());
+        } catch (Exception ex) {
+            showError(ex.getMessage());
+        }
+    }
+
+    private void handleAssignRequest() {
+        try {
+            RequestItem selectedReq = (RequestItem) assignRequestCombo.getSelectedItem();
+            TechnicianItem selectedTech = (TechnicianItem) assignTechCombo.getSelectedItem();
+            if (selectedReq == null || selectedTech == null) {
+                throw new IllegalArgumentException("Please select both an active request and a technician.");
+            }
+
+            center.assignRequestToTechnician(
+                    selectedReq.request.getId(),
+                    selectedTech.technician.getTechnicianId()
+            );
+            refreshAll();
+            showInfo("Request #" + selectedReq.request.getId() + " assigned to " + selectedTech.technician.getName());
+        } catch (Exception ex) {
+            showError(ex.getMessage());
+        }
+    }
+
+    private void handleCompleteRequest() {
+        try {
+            RequestItem selectedReq = (RequestItem) completeRequestCombo.getSelectedItem();
+            if (selectedReq == null) {
+                throw new IllegalArgumentException("Please select an active request to complete.");
+            }
+
+            LocalDate exitDate = parseDate(completeExitDateField.getText(), "Exit date");
+            ServiceRequest completed = center.completeAndDeleteRepairedRequest(selectedReq.request.getId(), exitDate);
+            if (completed == null) {
+                throw new IllegalArgumentException("Active request not found.");
+            }
+
+            refreshAll();
+            showInfo("Request #" + completed.getId() + " completed and archived.");
+        } catch (Exception ex) {
+            showError(ex.getMessage());
+        }
+    }
+
+    private void refreshAll() {
+        refreshCustomersTable();
+        refreshTechniciansTable();
+        refreshCombosAndActiveTable();
+        refreshSummaryAndArchive();
+    }
+
+    private void refreshCustomersTable() {
+        customersModel.setRowCount(0);
+        for (Customer c : center.getCustomers()) {
+            customersModel.addRow(new Object[]{
+                    c.getCustomerId(),
+                    c.getName(),
+                    c.getPhone(),
+                    c.getEmail().isEmpty() ? "N/A" : c.getEmail(),
+                    c.getRequestCount(),
+                    c.getTotalRequestsCost()
+            });
+        }
+    }
+
+    private void refreshTechniciansTable() {
+        techniciansModel.setRowCount(0);
+        for (Technician t : center.getTechnicians()) {
+            techniciansModel.addRow(new Object[]{
+                    t.getTechnicianId(),
+                    t.getName(),
+                    t.getSpecialization(),
+                    t.getSalary(),
+                    t.getAssignedRequestsCount(),
+                    t.getTotalAssignedRequestsCost()
+            });
+        }
+    }
+
+    private void refreshCombosAndActiveTable() {
+        reqCustomerCombo.removeAllItems();
+        for (Customer c : center.getCustomers()) {
+            reqCustomerCombo.addItem(new CustomerItem(c));
+        }
+
+        assignTechCombo.removeAllItems();
+        for (Technician t : center.getTechnicians()) {
+            assignTechCombo.addItem(new TechnicianItem(t));
+        }
+
+        assignRequestCombo.removeAllItems();
+        completeRequestCombo.removeAllItems();
+        activeRequestsModel.setRowCount(0);
+
+        List<ServiceRequest> activeList = center.getActiveRequests();
+        for (ServiceRequest r : activeList) {
+            RequestItem item = new RequestItem(r);
+            assignRequestCombo.addItem(item);
+            completeRequestCombo.addItem(item);
+
+            activeRequestsModel.addRow(new Object[]{
+                    r.getId(),
+                    r.getCustomerName(),
+                    r.getTechnicianId() != null ? r.getTechnicianId() : "Unassigned",
+                    r.getClass().getSimpleName(),
+                    r.getDeviceModel(),
+                    r.getStatus(),
+                    r.getEntryDate(),
+                    r.getEstimatedCompletionDate(),
+                    r.calculateCost()
+            });
+        }
+    }
+
+    private void refreshSummaryAndArchive() {
+        summaryCenterLabel.setText("Center: " + center.getCenterName());
+        summaryCustomersLabel.setText("Customers: " + center.getCustomers().size());
+        summaryTechsLabel.setText("Technicians: " + center.getTechnicians().size());
+        summaryActiveCountLabel.setText("Active Requests: " + center.getActiveRequests().size());
+        summaryArchiveCountLabel.setText("Archived Requests: " + center.getCompletedArchive().size());
+        summaryActiveCostLabel.setText("Active Cost: " + center.getTotalActiveCost());
+        summaryRevenueLabel.setText("Completed Revenue: " + center.getTotalCompletedRevenue());
+
+        archiveModel.setRowCount(0);
+        for (ServiceRequest r : center.getCompletedArchive()) {
+            archiveModel.addRow(new Object[]{
+                    r.getId(),
+                    r.getCustomerName(),
+                    r.getTechnicianId() != null ? r.getTechnicianId() : "Unassigned",
+                    r.getClass().getSimpleName(),
+                    r.getDeviceModel(),
+                    r.getEntryDate(),
+                    r.getExitDate(),
+                    r.calculateCost()
+            });
+        }
+    }
+
+    private double parseDouble(String text, String fieldName) {
+        if (text == null || text.trim().isEmpty()) {
+            throw new IllegalArgumentException(fieldName + " cannot be empty.");
+        }
+        try {
+            return Double.parseDouble(text.trim());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(fieldName + " must be a valid number.");
+        }
+    }
+
+    private LocalDate parseDate(String text, String fieldName) {
+        if (text == null || text.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(text.trim());
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException(fieldName + " must be in YYYY-MM-DD format.");
+        }
+    }
+
+    private void showError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void showInfo(String message) {
+        JOptionPane.showMessageDialog(this, message, "Success", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    // Helper display wrappers for JComboBox
+    private static class CustomerItem {
+        final Customer customer;
+
+        CustomerItem(Customer customer) {
+            this.customer = customer;
+        }
+
+        @Override
+        public String toString() {
+            return "#" + customer.getCustomerId() + " - " + customer.getName();
+        }
+    }
+
+    private static class TechnicianItem {
+        final Technician technician;
+
+        TechnicianItem(Technician technician) {
+            this.technician = technician;
+        }
+
+        @Override
+        public String toString() {
+            return "#" + technician.getTechnicianId() + " - " + technician.getName()
+                    + " (" + technician.getSpecialization() + ")";
+        }
+    }
+
+    private static class RequestItem {
+        final ServiceRequest request;
+
+        RequestItem(ServiceRequest request) {
+            this.request = request;
+        }
+
+        @Override
+        public String toString() {
+            return "#" + request.getId() + " - " + request.getDeviceModel()
+                    + " (" + request.getStatus() + ")";
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            RepairCenter center = new RepairCenter("TechCare Repair Center");
+            new RepairCenterGUI(center).setVisible(true);
+        });
+    }
+}
