@@ -1,0 +1,46 @@
+public enum Specialization {
+    PHONE("Phone Repair"),
+    LAPTOP("Laptop Repair"),
+    TABLET("Tablet Repair"),
+    GENERAL("General Device Repair");
+
+    private final String label;
+
+    Specialization(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    public static Specialization fromString(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException("Specialization cannot be null or empty.");
+        }
+
+        String normalized = value.trim().toUpperCase();
+        switch (normalized) {
+            case "PHONE":
+            case "MOBILE":
+            case "PHONE REPAIR":
+                return PHONE;
+            case "LAPTOP":
+            case "LAPTOP REPAIR":
+                return LAPTOP;
+            case "TABLET":
+            case "TABLET REPAIR":
+                return TABLET;
+            case "GENERAL":
+            case "GENERAL DEVICE REPAIR":
+                return GENERAL;
+            default:
+                throw new IllegalArgumentException("Unknown specialization: " + value);
+        }
+    }
+
+    @Override
+    public String toString() {
+        return label;
+    }
+}
